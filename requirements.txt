@@ -1,0 +1,21 @@
+# OptimusPrimer — pip install -r requirements.txt
+# Python >= 3.11 is required: ViennaRNA publishes no wheels for 3.10 or older, and
+# building it from source needs a C toolchain (MSVC on Windows).
+
+# --- core: primer design and thermodynamics ---
+viennarna==2.8.0          # RNA.fold / RNA.cofold; DNA parameters via params_load_DNA_Mathews2004
+biopython==1.88           # GenBank parsing, MeltingTemp reference tables
+primer3-py==2.4.0         # NOT "primer3" — that is a different, unrelated package
+pandas==3.0.5
+numpy==2.5.3
+
+# --- notebook ---
+ipython==9.7.0
+jupyterlab==4.5.2
+matplotlib==3.11.0
+openpyxl==3.1.6           # analyze_primers_from_xlsx
+
+# --- web GUI (optional: only needed to run app.py) ---
+fastapi==0.168.1
+uvicorn[standard]==0.54.0
+python-multipart==0.0.20
