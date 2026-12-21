@@ -1,0 +1,26 @@
+# OptimusPrimer — conda env create -f environment.yml && conda activate optimusprimer
+#
+# ViennaRNA and primer3-py are installed with pip inside the conda env rather than from
+# conda-forge/bioconda: the pip wheels work on Linux, macOS and Windows, while the
+# bioconda build of ViennaRNA has been unreliable. Mixing pip into a conda env is fine
+# as long as conda installs the interpreter and the heavy binary deps first.
+name: optimusprimer
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13          # >= 3.11; ViennaRNA has no wheels below that
+  - pip
+  - numpy=2.5.3
+  - pandas=3.0.5
+  - matplotlib=3.11.0
+  - openpyxl=3.1.6
+  - jupyterlab=4.5.2
+  - ipython=9.7.0
+  - pip:
+      - viennarna==2.8.0
+      - biopython==1.88
+      - primer3-py==2.4.0
+      # web GUI only
+      - fastapi==0.168.1
+      - uvicorn[standard]==0.54.0
+      - python-multipart==0.0.20

@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OptimusPrimer</title>
+<style>
+  :root { --bd:#d8dee9; --mut:#6b7684; --bg:#f7f8fa; --warn:#b45309; --bad:#b91c1c; --ok:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; color:#1f2430; }
+  header { padding:10px 16px; border-bottom:1px solid var(--bd); display:flex; gap:16px; align-items:baseline; }
+  header h1 { font-size:16px; margin:0; font-weight:650; }
+  header .meta { color:var(--mut); font-size:12px; }
+  main { display:grid; grid-template-columns: 330px 1fr; height: calc(100vh - 43px); }
+  #side { border-right:1px solid var(--bd); overflow-y:auto; padding:14px; background:var(--bg); }
+  #right { display:flex; flex-direction:column; overflow:hidden; }
+  #viewer { flex:0 0 70%; min-height:160px; overflow:hidden; }
+  #split { flex:0 0 7px; cursor:row-resize; background:var(--bd); position:relative; }
+  #split::after { content:""; position:absolute; left:50%; top:2px; width:34px; height:3px;
+      margin-left:-17px; border-radius:2px; background:#aeb6c2; }
+  #split:hover::after, #split.dragging::after { background:#1f2430; }
+  body.resizing { cursor:row-resize; user-select:none; }
+  #results { flex:1 1 30%; overflow-y:auto; padding:14px; min-height:90px; }
+  details { border:1px solid var(--bd); border-radius:6px; padding:0 10px; margin:0 0 10px; background:#fff; }
+  details[open] { padding-bottom:10px; }
+  summary { font-weight:600; font-size:12px; color:var(--mut); text-transform:uppercase;
+      letter-spacing:.04em; cursor:pointer; padding:8px 0; list-style:none; user-select:none; }
+  summary::-webkit-details-marker { display:none; }
+  summary::before { content:"\25B8"; display:inline-block; margin-right:6px; transition:transform .12s; }
+  details[open] > summary::before { transform:rotate(90deg); }
+  fieldset { border:1px solid var(--bd); border-radius:6px; padding:10px; margin:0 0 12px; background:#fff; }
+  legend { font-weight:600; font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.04em; }
+  .switch { display:flex; align-items:center; gap:7px; cursor:pointer; width:auto;
+      padding:4px 0; user-select:none; }
+  .switch input { position:absolute; opacity:0; width:0; height:0; }
+  .switch .track { position:relative; flex:0 0 32px; height:18px; border-radius:9px;
+      background:#cbd5e1; transition:background .14s; }
+  .switch .track::after { content:""; position:absolute; top:2px; left:2px; width:14px;
+      height:14px; border-radius:50%; background:#fff; transition:transform .14s;
+      box-shadow:0 1px 2px rgba(0,0,0,.25); }
+  .switch input:checked + .track { background:#1f2430; }
+  .switch input:checked + .track::after { transform:translateX(14px); }
+  .switch input:focus-visible + .track { outline:2px solid #2563eb; outline-offset:2px; }
+  .switch .txt { font-size:12px; color:var(--mut); }
+  button.go { width:auto; padding:0 6px; font-size:10px; line-height:16px; background:#fff;
+      color:var(--mut); border:1px solid var(--bd); border-radius:3px; margin-left:6px;
+      text-transform:none; letter-spacing:0; }
+  button.go:hover { background:#1f2430; color:#fff; border-color:#1f2430; }
+  .iconbtn { width:auto; background:#fff; color:#1f2430; border:1px solid var(--bd);
+      padding:2px 9px; border-radius:4px; font-size:14px; line-height:1.3; }
+  main.collapsed { grid-template-columns: 0 1fr; }
+  main.collapsed #side { display:none; }
+  #tip { position:fixed; z-index:50; max-width:440px; background:#1f2430; color:#fff;
+      font-size:11.5px; line-height:1.45; padding:8px 10px; border-radius:5px;
+      pointer-events:none; opacity:0; transition:opacity .1s; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+  #tip.on { opacity:1; }
+  #tip table { font-size:11px; }
+  #tip .ssrow { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:6px; }
+  #tip .ssbox { background:#2b313d; border-radius:4px; padding:3px; }
+  #tip .ssbox h6 { margin:0 0 1px; font-size:9px; font-weight:600; color:#9aa3b2;
+      text-align:center; text-transform:uppercase; letter-spacing:.03em; } #tip td { border:0; padding:1px 6px 1px 0; color:#e5e7eb; white-space:nowrap; }
+  #tip td.v { color:#fff; font-variant-numeric:tabular-nums; text-align:right; }
+  #tip td.bad { color:#fca5a5; }
+  label { display:block; font-size:12px; color:var(--mut); margin:8px 0 2px; }
+  input, select, textarea, button { font:inherit; width:100%; padding:5px 7px; border:1px solid var(--bd);
+      border-radius:4px; background:#fff; }
+  textarea { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px; }
+  button { cursor:pointer; background:#1f2430; color:#fff; border-color:#1f2430; font-weight:550; }
+  button.ghost { background:#fff; color:#1f2430; }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:600; }
+  .pill.ok { background:#dcfce7; color:var(--ok); } .pill.no { background:#fee2e2; color:var(--bad); }
+  table { border-collapse:collapse; width:100%; font-size:12px; }
+  th,td { border-bottom:1px solid var(--bd); padding:5px 7px; text-align:left; white-space:nowrap; }
+  th { background:var(--bg); position:sticky; top:0; font-size:11px; color:var(--mut); }
+  td.seq { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px; }
+  .msg { border-left:3px solid var(--bd); padding:7px 10px; margin:6px 0; background:#fff; border-radius:0 4px 4px 0; }
+  .msg.fatal { border-color:var(--bad); background:#fef2f2; }
+  .msg.blocking { border-color:var(--warn); background:#fffbeb; }
+  .msg.suggestion { border-color:#2563eb; background:#eff6ff; }
+  .msg .fix { color:var(--mut); font-size:12px; margin-top:3px; }
+  .sel { font-family:ui-monospace,monospace; font-size:12px; }
+  .hint { color:var(--mut); font-size:11px; margin-top:4px; }
+  .enz { font-size:12px; margin:3px 0; }
+  tr.sel td { background:#eff6ff; }
+  tr.prow { cursor:pointer; }
+  tr.prow:hover td { background:#f1f5f9; }
+  .detail { border:1px solid var(--bd); border-radius:6px; padding:12px; margin:12px 0; background:#fff; }
+  .detail h4 { margin:0 0 8px; font-size:13px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; font-size:12px; }
+  .kv dt { color:var(--mut); } .kv dd { margin:0; font-variant-numeric:tabular-nums; }
+  pre.ladder { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px; line-height:1.35;
+      background:var(--bg); border:1px solid var(--bd); border-radius:4px; padding:8px;
+      overflow-x:auto; margin:6px 0 0; }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0; }
+  .bar button { width:auto; }
+  .track { margin:8px 0; }
+  .track h5 { margin:0 0 2px; font-size:11px; color:var(--mut); text-transform:uppercase;
+      letter-spacing:.04em; font-weight:650; }
+</style>
+</head>
+<body>
+<header>
+  <button id="sidetoggle" class="iconbtn" title="Hide or show the sidebar">&#9776;</button>
+  <h1>OptimusPrimer</h1>
+  <span class="meta" id="meta">loading…</span>
+</header>
+
+<div id="tip"></div>
+<main id="main">
+<div id="side">
+
+  <details open><summary>Sequence</summary>
+    <textarea id="seqin" rows="6" placeholder="Paste a sequence, FASTA, or a whole GenBank file.
+Uppercase promoter + lowercase CDS is detected automatically."></textarea>
+    <label>…or load a .gb / .fasta file</label>
+    <input type="file" id="file" accept=".gb,.gbk,.genbank,.fasta,.fa,.txt">
+    <div style="margin-top:8px"><button id="load">Load sequence</button></div>
+    <div class="hint" id="seqinfo"></div>
+  </details>
+
+  <details open><summary>Type IIS sites</summary>
+    <div id="enzymes" class="hint">load a sequence first</div>
+  </details>
+
+  <details open><summary>Search regions</summary>
+    <div class="hint">Drag across the viewer to select, then assign it.</div>
+    <div class="sel" id="selnow">selection: –</div>
+    <div class="row" style="margin-top:8px">
+      <button class="ghost" id="setF">Set F region</button>
+      <button class="ghost" id="setR">Set R region</button>
+    </div>
+    <label>Forward region <button class="go" id="gof" title="Scroll the viewer here">go</button></label>
+    <div class="row"><input id="f0" type="number" min="0"><input id="f1" type="number" min="0"></div>
+    <label>Reverse region, plus-strand coords
+      <button class="go" id="gor" title="Scroll the viewer here">go</button></label>
+    <div class="row"><input id="r0" type="number" min="0"><input id="r1" type="number" min="0"></div>
+    <label>Product size min / max</label>
+    <div class="row"><input id="minprod" type="number" placeholder="min">
+      <input id="maxprod" type="number" placeholder="max"></div>
+    <div class="row" style="margin-top:6px">
+      <button class="ghost" id="trimf">Fit F region to size</button>
+      <button class="ghost" id="trimr">Fit R region to size</button>
+    </div>
+    <div class="hint" id="geom"></div>
+  </details>
+
+  <details open><summary>Adapters</summary>
+    <select id="adapter"></select>
+    <div class="hint" id="adapterseq"></div>
+    <label><input type="checkbox" id="customchk" style="width:auto"> use custom adapters</label>
+    <div id="customwrap" style="display:none">
+      <label>Forward adapter (5'→3')</label>
+      <input id="cadf" placeholder="e.g. ttcagaggtctcttgcc">
+      <label>Reverse adapter (5'→3')</label>
+      <input id="cadr" placeholder="e.g. agcgtgggtctcgttgc">
+    </div>
+  </details>
+
+  <details><summary>PCR conditions</summary>
+    <div class="hint">These set the Tm calculation. Tm is meaningless without them: the
+      same oligo differs by ~8 °C between supplier defaults and a real PCR buffer.</div>
+    <label>Enzyme / buffer</label>
+    <select id="buffer"></select>
+    <div class="hint" id="buffernote" style="margin-top:4px"></div>
+    <div class="row">
+      <div><label>primer (nM)</label><input id="c_primer" type="number" step="any"></div>
+      <div><label>monovalent (mM)</label><input id="c_mon" type="number" step="any"></div>
+    </div>
+    <div class="row">
+      <div><label>Mg²⁺ (mM)</label><input id="c_mg" type="number" step="any"></div>
+      <div><label>dNTP total (mM)</label><input id="c_dntp" type="number" step="any"></div>
+    </div>
+    <div class="hint" id="condstate" style="margin-top:6px"></div>
+  </details>
+
+  <details open><summary>Constraints</summary>
+    <div class="row">
+      <div><label>tm_threshold</label><input id="tm" type="number" step="0.5"></div>
+      <div><label>end_in_GC</label>
+        <label class="switch"><input type="checkbox" id="gcclamp" checked><span class="track"></span>
+          <span class="txt">require 3' G/C</span></label></div>
+    </div>
+    <div class="row">
+      <div><label>min_length</label><input id="minlen" type="number"></div>
+      <div><label>max_length</label><input id="maxlen" type="number"></div>
+    </div>
+    <div style="margin-top:10px"><button id="run" disabled>Design primers</button></div>
+  </details>
+
+  <details><summary>Advanced constraints</summary>
+    <div class="hint">Every key the loaded version's CONSTRAINTS preset defines. Blank means
+      "use the preset value". Unknown keys are ignored by the server.</div>
+    <div id="advwrap" style="margin-top:6px"></div>
+    <div style="margin-top:8px"><button class="ghost" id="advreset">Clear all overrides</button></div>
+  </details>
+
+  <details><summary>Annotations</summary>
+    <label>Name</label>
+    <input id="annname" placeholder="e.g. TATA box">
+    <div class="row">
+      <div><label>Colour</label><input id="anncolor" type="color" value="#c4b5fd" style="padding:2px;height:30px"></div>
+      <div><label>Direction</label>
+        <select id="anndir"><option value="0">none</option><option value="1">forward</option>
+        <option value="-1">reverse</option></select></div>
+    </div>
+    <label>Start / end (blank = use current selection)</label>
+    <div class="row"><input id="annstart" type="number" min="0" placeholder="start">
+      <input id="annend" type="number" min="0" placeholder="end"></div>
+    <div style="margin-top:8px"><button class="ghost" id="addann">Add annotation</button></div>
+    <hr style="border:0;border-top:1px solid var(--bd);margin:10px 0">
+    <div class="hint">These genome exports write the promoter in UPPERCASE and the gene body
+      in lowercase. Turn that into annotations:</div>
+    <div class="row" style="margin-top:6px">
+      <div><label>UPPERCASE means</label><input id="caseupper" value="promoter"></div>
+      <div><label>lowercase means</label><input id="caselower" value="CDS"></div>
+    </div>
+    <div style="margin-top:8px"><button class="ghost" id="autoann">Auto-annotate from case</button></div>
+    <div id="caseinfo" class="hint" style="margin-top:4px"></div>
+    <div id="annlist" class="hint" style="margin-top:8px"></div>
+  </details>
+
+  <details><summary>Check / force primers</summary>
+    <div class="hint">Paste primers you already have. Lowercase is treated as adapter.
+      With a sequence loaded they are located (mismatches allowed); without one you get
+      statistics only.</div>
+    <label>Forward oligo</label>
+    <input id="chkf" placeholder="ggggacaactttgtatagaaaagttgCTTTCAGG…">
+    <label>Reverse oligo</label>
+    <input id="chkr" placeholder="leave blank to search for a partner">
+    <div style="margin-top:8px"><button class="ghost" id="chkrun">Check these primers</button></div>
+    <div class="row" style="margin-top:6px">
+      <button class="ghost" id="findf">Find forward partner</button>
+      <button class="ghost" id="findr">Find reverse partner</button>
+    </div>
+    <div class="hint">Partner search uses the F or R search region above as its window.</div>
+  </details>
+
+  <details><summary>Sequence analysis</summary>
+    <div class="hint">Sliding-window GC, local primer Tm and folding energy. Structure is
+      windowed (80 nt) because folding whole kilobases is cubic.</div>
+    <div class="row" style="margin-top:6px">
+      <button class="ghost" id="anaregion">Analyse F→R span</button>
+      <button class="ghost" id="anaall">Analyse all</button>
+    </div>
+  </details>
+</div>
+
+<div id="right">
+  <div id="viewer"></div>
+  <div id="split" title="Drag to resize"></div>
+  <div id="results">
+    <div id="summary"><p class="hint">Load a sequence, set the two search regions, then design.</p></div>
+    <div id="detail"></div>
+    <div id="analysis"></div>
+  </div>
+</div>
+</main>
+
+<script src="/static/vendor/seqviz.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+// Show JS errors in the page. Without this a scripting error looks like "nothing
+// happened" unless you have the console open.
+function showError(kind, msg, extra) {
+  const box = document.getElementById("results");
+  if (!box) return;
+  box.insertAdjacentHTML("afterbegin",
+    `<div class="msg fatal"><b>${kind}</b><div class="fix" style="font-family:ui-monospace,monospace">`
+    + String(msg).replace(/</g,"&lt;") + (extra ? "<br>" + String(extra).replace(/</g,"&lt;") : "")
+    + `</div></div>`);
+}
+window.addEventListener("error", e =>
+  showError("JavaScript error", e.message, e.filename ? `${e.filename}:${e.lineno}` : ""));
+window.addEventListener("unhandledrejection", e =>
+  showError("Unhandled promise rejection", (e.reason && e.reason.message) || e.reason, ""));
+let SEQ = "", PARSED = null, ANN = [], SEL = null, VIEW = null, INFO = null, PAIRS = [];
+let USER_ANN = [];      // annotations the user added in the Annotations panel
+let RENDERED_SEQ = null; // which sequence the live viewer was built for
+let SELECTED = new Set();// indices of pairs the user ticked; empty = show top 3
+let DETAIL_CACHE = {};   // pair index -> /api/pair_detail response
+let SS_CACHE = {};       // pair index -> {fhomo, rhomo, het} structure layouts
+let LAST_ADAPTER = { f: "", r: "" };
+let ENZYMES = {};
+let CASE_RUNS = [];
+let BUFFERS = [], TM_WIRED = false;
+let SRC_HAS_ANN = false, SRC_KIND = "sequence";
+
+const BSAI = [
+  { name:"BsaI",  rseq:"GGTCTC",  fcut:7, rcut:11, color:"#f59e0b" },
+  { name:"BbsI",  rseq:"GAAGAC",  fcut:8, rcut:12, color:"#db2777" },
+  { name:"Esp3I", rseq:"CGTCTC",  fcut:7, rcut:11, color:"#4f46e5" },
+  { name:"SapI",  rseq:"GCTCTTC", fcut:8, rcut:11, color:"#0891b2" },
+];
+const ENZ_COLOR = { BsaI:"#f59e0b", BbsI:"#db2777", "BsmBI/Esp3I":"#4f46e5", SapI:"#0891b2" };
+
+// Four-way palette so the adapter can be told apart from the part that actually anneals.
+// This matters when designing an adapter: you need to see at a glance whether a
+// structure involves the adapter, the core, or the junction between them.
+const COL = {
+  fCore: "#2563eb", fAdapt: "#a855f7",     // forward: blue core, purple adapter
+  rCore: "#f59e0b", rAdapt: "#10b981",     // reverse: amber core, green adapter
+  bond:  "#ef4444",
+  // lighter variants for the dark tooltip background
+  fCoreD: "#93c5fd", fAdaptD: "#d8b4fe", rCoreD: "#fcd34d", rAdaptD: "#6ee7b7",
+};
+const adaptLenF = () => (LAST_ADAPTER.f || "").length;
+const adaptLenR = () => (LAST_ADAPTER.r || "").length;
+
+function colourLegend(dark) {
+  const sw = c => `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;
+      background:${c};margin-right:3px;vertical-align:-1px"></span>`;
+  const col = dark ? "#9aa3b2" : "var(--mut)";
+  const F = dark ? COL.fCoreD : COL.fCore, FA = dark ? COL.fAdaptD : COL.fAdapt;
+  const R = dark ? COL.rCoreD : COL.rCore, RA = dark ? COL.rAdaptD : COL.rAdapt;
+  return `<div style="font-size:9.5px;color:${col};margin-top:2px">
+    ${sw(F)}F core ${sw(FA)}F adapter ${sw(R)}R core ${sw(RA)}R adapter
+    ${sw(COL.bond)}pairing</div>`;
+}
+
+async function api(path, body) {
+  const opt = body ? { method:"POST", headers:{"Content-Type":"application/json"},
+                       body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opt);
+  if (!r.ok) {
+    let d; try { d = (await r.json()).detail; } catch(e) { d = await r.text(); }
+    throw new Error(d || r.statusText);
+  }
+  return r.json();
+}
+
+function viewerMissing(msg) {
+  $("viewer").innerHTML = `<div style="padding:18px;font-size:13px">
+    <b>Sequence viewer not loaded.</b>
+    <div style="color:#6b7684;margin-top:6px">${msg}</div>
+    <div style="margin-top:10px"><button id="getvendor" style="width:auto">
+      Download viewer now</button>
+      <span id="vendormsg" style="margin-left:10px;color:#6b7684"></span></div>
+    <div style="margin-top:10px;color:#6b7684">Everything else still works &mdash; you can
+    type the search regions in by hand on the left and design primers normally.</div></div>`;
+  const b = document.getElementById("getvendor");
+  if (b) b.onclick = async () => {
+    b.disabled = true;
+    document.getElementById("vendormsg").textContent = "downloading…";
+    try {
+      const d = await api("/api/fetch_vendor", {});
+      document.getElementById("vendormsg").textContent = d.ok
+        ? `got ${d.bytes.toLocaleString()} bytes — reloading…`
+        : "failed (see message below)";
+      if (d.ok) { setTimeout(() => location.reload(), 700); }
+      else { showError("Could not download the viewer", d.error); b.disabled = false; }
+    } catch (err) {
+      showError("Could not download the viewer", err.message);
+      b.disabled = false;
+    }
+  };
+}
+
+// SeqViz renders its own scrolling container; find it so we can preserve the scroll
+// position across updates.
+function scrollEl() {
+  for (const el of $("viewer").querySelectorAll("*")) {
+    if (el.scrollHeight > el.clientHeight + 4) return el;
+  }
+  return null;
+}
+
+let SKIP_SCROLL_KEEP = false;
+
+function withScrollKept(fn) {
+  if (SKIP_SCROLL_KEEP) { fn(); return; }
+  const el = scrollEl();
+  const top = el ? el.scrollTop : 0;
+  fn();
+  if (!top) return;
+  // restore after the DOM settles; twice, because the first frame may still be laying out
+  requestAnimationFrame(() => {
+    const e2 = scrollEl(); if (e2) e2.scrollTop = top;
+    requestAnimationFrame(() => { const e3 = scrollEl(); if (e3) e3.scrollTop = top; });
+  });
+}
+
+function viewerProps(h) {
+  const prim = [];
+  if (numF()) prim.push({ start:numF()[0], end:numF()[1], name:"F search region", direction:1, color:"#86efac" });
+  if (numR()) prim.push({ start:numR()[0], end:numR()[1], name:"R search region", direction:-1, color:"#fca5a5" });
+  // Names must be unique: two pairs can share a reverse primer, and a duplicate name
+  // makes every hover resolve to the first match. The #n suffix is the pair number.
+  const shownIdx = SELECTED.size ? [...SELECTED].sort((a, b) => a - b)
+                                 : PAIRS.map((_, i) => i).slice(0, 3);
+  for (const i of shownIdx) {
+    const p = PAIRS[i];
+    if (!p) continue;
+    prim.push({ start:p.f_start, end:p.f_start+p.f_len, name:`F ${p.f_start} #${i+1}`,
+                direction:1, color:"#2563eb" });
+    prim.push({ start:p.r_start, end:p.r_start+p.r_len, name:`R ${p.r_start} #${i+1}`,
+                direction:-1, color:"#dc2626" });
+  }
+  return {
+    name: (PARSED && PARSED.name) || "sequence",
+    seq: SEQ,
+    annotations: ANN.concat(USER_ANN),
+    highlights: HILITE,
+    primers: prim,
+    enzymes: BSAI,
+    viewer: "linear",
+    showComplement: false,
+    style: { height: h + "px", width: "100%" },
+    onSelection: s => {
+      if (s && s.start !== s.end && Number.isInteger(s.start)) {
+        SEL = [Math.min(s.start,s.end), Math.max(s.start,s.end)];
+        $("selnow").textContent = `selection: ${SEL[0]}–${SEL[1]} (${SEL[1]-SEL[0]} bp)`;
+        if ($("annstart").value === "" && $("annend").value === "") {
+          $("annstart").placeholder = SEL[0]; $("annend").placeholder = SEL[1];
+        }
+      }
+    },
+  };
+}
+
+function render() {
+  if (!SEQ) return;
+  if (!(window.seqviz && window.seqviz.Viewer)) {
+    viewerMissing("static/vendor/seqviz.min.js is missing or failed to load. "
+      + "Run <code>python fetch_vendor.py</code> in the app folder, then reload this page.");
+    return;
+  }
+  const box = $("viewer");
+  const h = Math.max(160, box.clientHeight || 420);
+  const props = viewerProps(h);
+  // Rebuilding the viewer resets its scroll to the top. When only the annotations,
+  // regions or primers changed, setState() updates in place and the user keeps their
+  // position in the sequence. A full rebuild is only needed for a new sequence.
+  if (VIEW && RENDERED_SEQ === SEQ && typeof VIEW.setState === "function") {
+    withScrollKept(() => VIEW.setState(props));
+    return;
+  }
+  box.innerHTML = "";
+  VIEW = window.seqviz.Viewer("viewer", props);
+  VIEW.render();
+  RENDERED_SEQ = SEQ;
+}
+
+const numF = () => ($("f0").value!=="" && $("f1").value!=="") ? [ +$("f0").value, +$("f1").value ] : null;
+const numR = () => ($("r0").value!=="" && $("r1").value!=="") ? [ +$("r0").value, +$("r1").value ] : null;
+
+function geom() {
+  const f = numF(), r = numR();
+  let t = "";
+  if (f && r) {
+    if (f[1] > r[0]) {
+      t = `<span style="color:var(--bad)">⚠ the forward region must end before the reverse
+           region starts</span>`;
+    } else {
+      // Shortest product pairs the rightmost F start with the leftmost R end, and vice
+      // versa; these are the hard limits the windows impose.
+      const lo = r[0] - f[1], hi = r[1] - f[0];
+      const cmin = $("minprod").value === "" ? null : +$("minprod").value;
+      const cmax = $("maxprod").value === "" ? null : +$("maxprod").value;
+      t = `these windows allow <b>${lo}–${hi} bp</b>`;
+      if (cmin != null || cmax != null) {
+        const a = cmin ?? lo, b = cmax ?? hi;
+        t += `; you asked for ${a}–${b} bp`;
+        if (b < lo || a > hi) {
+          t += ` <span style="color:var(--bad)">— no overlap, so nothing can be
+                 returned</span>`;
+        } else if (a < lo || b > hi) {
+          t += ` <span style="color:var(--warn)">— only ${Math.max(a, lo)}–${Math.min(b, hi)}
+                 bp is actually reachable</span>`;
+        }
+      } else {
+        t += ` <span class="hint">(leave min/max blank to accept that whole range)</span>`;
+      }
+    }
+  }
+  $("geom").innerHTML = t;
+  $("run").disabled = !(SEQ && f && r && f[1] <= r[0]);
+  render();
+}
+["f0","f1","r0","r1","minprod","maxprod"].forEach(id => $(id).addEventListener("input", geom));
+
+
+// ---------------------------------------------------------------- navigation
+let HILITE = [];   // transient highlight drawn by "go"
+
+function gotoPos(start, end, color) {
+  if (!SEQ) return;
+  start = Math.max(0, Math.min(SEQ.length - 1, start | 0));
+  end = Math.max(start + 1, Math.min(SEQ.length, (end == null ? start + 1 : end | 0)));
+  HILITE = [{ start, end, color: color || "#fde047" }];
+  SKIP_SCROLL_KEEP = true;
+  render();
+  SKIP_SCROLL_KEEP = false;
+  // SeqViz exposes no scroll API, so map sequence position onto the scroll range
+  // proportionally. Uniform row heights make this land on the right screenful.
+  const jump = () => {
+    const el = scrollEl();
+    if (!el) return;
+    const frac = start / Math.max(1, SEQ.length);
+    el.scrollTop = Math.round(frac * Math.max(0, el.scrollHeight - el.clientHeight));
+  };
+  jump();
+  requestAnimationFrame(() => { jump(); requestAnimationFrame(jump); });
+}
+
+// ---------------------------------------------------------------- plots
+function svgTrack(title, pts, vals, opts) {
+  opts = opts || {};
+  if (!pts.length) return "";
+  const W = 760, H = opts.height || 64, PL = 46, PR = 8, PT = 6, PB = 14;
+  const x0 = pts[0], x1 = pts[pts.length - 1];
+  let lo = opts.min != null ? opts.min : Math.min(...vals);
+  let hi = opts.max != null ? opts.max : Math.max(...vals);
+  if (hi === lo) { hi = lo + 1; }
+  const sx = v => PL + (W - PL - PR) * (v - x0) / Math.max(1, x1 - x0);
+  const sy = v => PT + (H - PT - PB) * (1 - (v - lo) / (hi - lo));
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${sx(p).toFixed(1)},${sy(vals[i]).toFixed(1)}`).join("");
+  const area = `${d}L${sx(x1).toFixed(1)},${sy(lo).toFixed(1)}L${sx(x0).toFixed(1)},${sy(lo).toFixed(1)}Z`;
+  // shade the two search regions so features line up with where primers may sit
+  let bands = "";
+  for (const [w, col] of [[numF(), "#86efac"], [numR(), "#fca5a5"]]) {
+    if (!w) continue;
+    const a = Math.max(x0, w[0]), b = Math.min(x1, w[1]);
+    if (b > a) bands += `<rect x="${sx(a).toFixed(1)}" y="${PT}" width="${(sx(b)-sx(a)).toFixed(1)}"
+        height="${H-PT-PB}" fill="${col}" opacity="0.28"/>`;
+  }
+  let marks = "";
+  for (const m of (opts.marks || [])) {
+    if (m.pos < x0 || m.pos > x1) continue;
+    marks += `<line x1="${sx(m.pos).toFixed(1)}" x2="${sx(m.pos).toFixed(1)}" y1="${PT}" y2="${H-PB}"
+        stroke="${m.color||"#dc2626"}" stroke-width="1" stroke-dasharray="3,2"/>`;
+  }
+  let thr = "";
+  if (opts.threshold != null && opts.threshold >= lo && opts.threshold <= hi) {
+    thr = `<line x1="${PL}" x2="${W-PR}" y1="${sy(opts.threshold).toFixed(1)}"
+        y2="${sy(opts.threshold).toFixed(1)}" stroke="#2563eb" stroke-width="1" stroke-dasharray="4,3"/>`;
+  }
+  return `<div class="track"><h5>${title}</h5>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block">
+      <rect x="${PL}" y="${PT}" width="${W-PL-PR}" height="${H-PT-PB}" fill="#fff" stroke="#e5e7eb"/>
+      ${bands}<path d="${area}" fill="${opts.fill||"#93c5fd"}" opacity="0.45"/>
+      <path d="${d}" fill="none" stroke="${opts.stroke||"#1d4ed8"}" stroke-width="1.2"/>
+      ${thr}${marks}
+      <text x="4" y="${PT+9}" font-size="9" fill="#6b7684">${hi.toFixed(opts.dp ?? 0)}</text>
+      <text x="4" y="${H-PB}" font-size="9" fill="#6b7684">${lo.toFixed(opts.dp ?? 0)}</text>
+      <text x="${PL}" y="${H-3}" font-size="9" fill="#6b7684">${x0}</text>
+      <text x="${W-PR}" y="${H-3}" font-size="9" fill="#6b7684" text-anchor="end">${x1}</text>
+    </svg></div>`;
+}
+
+// A thin lane under the analysis tracks showing annotations in the same coordinate
+// space, so a GC dip or a structured window can be read against what is actually there.
+function svgAnnotationLane(x0, x1) {
+  const all = ANN.concat(USER_ANN)
+    .filter(a => a.end > x0 && a.start < x1)
+    .sort((a, b) => a.start - b.start);
+  if (!all.length) return "";
+  const W = 760, PL = 46, PR = 8, rowH = 13, pad = 3;
+  const sx = v => PL + (W - PL - PR) * (Math.min(Math.max(v, x0), x1) - x0) / Math.max(1, x1 - x0);
+  // simple lane packing: an annotation goes on the first row where it does not overlap
+  const rows = [];
+  const placed = all.map(a => {
+    let r = 0;
+    while (rows[r] !== undefined && rows[r] > a.start) r++;
+    rows[r] = a.end;
+    return { a, r };
+  });
+  const H = pad * 2 + (Math.max(...placed.map(p => p.r)) + 1) * rowH;
+  const bars = placed.map(({ a, r }) => {
+    const x = sx(a.start), w = Math.max(2, sx(a.end) - sx(a.start));
+    const y = pad + r * rowH;
+    const label = w > 42 ? `<text x="${(x + 4).toFixed(1)}" y="${y + 8.5}" font-size="8.5"
+        fill="#1f2430">${a.name}</text>` : "";
+    return `<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${rowH - 3}"
+        rx="2" fill="${a.color || "#cbd5e1"}" stroke="#94a3b8" stroke-width="0.5"/>${label}`;
+  }).join("");
+  const names = placed.filter(({ a }) => sx(a.end) - sx(a.start) <= 42)
+    .map(({ a }) => a.name).join(", ");
+  return `<div class="track"><h5>annotations</h5>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block">${bars}</svg>
+    ${names ? `<div class="hint">too narrow to label: ${names}</div>` : ""}</div>`;
+}
+
+// ---------------------------------------------------------------- dimer ladder
+function ladder(a, b, structure) {
+  // structure is the cofold dot-bracket over a+"&"+b. Pull out the inter-strand pairs
+  // and draw them as a duplex; intramolecular pairs are counted separately.
+  const st = structure.replace("&", "");
+  const stack = [], pair = new Array(st.length).fill(-1);
+  for (let i = 0; i < st.length; i++) {
+    if (st[i] === "(") stack.push(i);
+    else if (st[i] === ")") { const j = stack.pop(); if (j != null) { pair[i] = j; pair[j] = i; } }
+  }
+  const split = a.length;
+  let inter = 0, intra = 0;
+  for (let i = 0; i < split; i++) {
+    if (pair[i] < 0) continue;
+    if (pair[i] >= split) inter++; else intra++;
+  }
+  const top = a, bot = b.split("").reverse().join("");
+  let mid = "";
+  for (let i = 0; i < top.length; i++) {
+    const j = pair[i];
+    mid += (j >= split) ? "|" : " ";
+  }
+  const pad = Math.max(0, top.length - bot.length);
+  return { text:
+      `5'-${top}-3'\n   ${mid}${" ".repeat(pad)}\n3'-${bot}-5'`,
+    inter, intra: intra / 2 };
+}
+
+// ---------------------------------------------------------------- structure drawing
+function pairsOf(ss) {
+  const flat = ss.replace("&", ""), stack = [], pair = new Array(flat.length).fill(-1);
+  for (let i = 0; i < flat.length; i++) {
+    if (flat[i] === "(") stack.push(i);
+    else if (flat[i] === ")") { const j = stack.pop(); if (j != null) { pair[i] = j; pair[j] = i; } }
+  }
+  return pair;
+}
+
+// Compact two-strand duplex: strand A left-to-right on top, strand B right-to-left
+// underneath, a bond wherever the two strands pair. Drawn from the dot-bracket alone so
+// it costs nothing and can live in a tooltip.
+function svgDuplex(ss, lenA, lenB, w, adaptA, adaptB) {
+  const pair = pairsOf(ss);
+  // Collect the inter-strand pairs. Strand A runs 5'->3' left to right; strand B is
+  // drawn 3'->5' so a duplex reads as two antiparallel bars.
+  const bp = [];
+  for (let i = 0; i < lenA; i++) {
+    const j = pair[i];
+    if (j >= lenA) bp.push([i, j - lenA]);        // [index in A, index in B]
+  }
+  // Alignment rule: for a bond to be vertical we need
+  //     offA + i  ==  offB + (lenB - 1 - k)
+  // so offB - offA = i + k - lenB + 1. Within one contiguous helix i+k is constant, so
+  // taking its median over all pairs makes the dominant helix draw as straight vertical
+  // lines and leaves only genuine bulges slanted.
+  let shift = 0;
+  if (bp.length) {
+    const sums = bp.map(([i, k]) => i + k).sort((a, b) => a - b);
+    shift = sums[sums.length >> 1] - lenB + 1;
+  }
+  const offA = shift < 0 ? -shift : 0;
+  const offB = shift > 0 ? shift : 0;
+  const total = Math.max(offA + lenA, offB + lenB);
+  const W = w || 300, bw = Math.max(2.2, (W - 20) / total);
+  const H = 44, yA = 13, yB = 31;
+  let bonds = "";
+  for (const [i, k] of bp) {
+    const xa = 10 + (offA + i) * bw + bw / 2;
+    const xb = 10 + (offB + lenB - 1 - k) * bw + bw / 2;
+    bonds += `<line x1="${xa.toFixed(1)}" y1="${yA + 5}" x2="${xb.toFixed(1)}" y2="${yB - 5}"
+      stroke="#ef4444" stroke-width="1.1"/>`;
+  }
+  // Each strand is drawn in two pieces so the adapter is visibly separate from the
+  // core. Adapters sit at the 5' end, which is the left end of A and the right end of
+  // B as drawn (B runs 3'->5').
+  const seg = (y, xStart, len, col) =>
+    len <= 0 ? "" : `<rect x="${(10 + xStart * bw).toFixed(1)}" y="${y - 3}"
+      width="${(len * bw).toFixed(1)}" height="6" rx="2" fill="${col}"/>`;
+  const aA = Math.min(adaptA || 0, lenA), aB = Math.min(adaptB || 0, lenB);
+  const strands =
+      seg(yA, offA, aA, COL.fAdapt) + seg(yA, offA + aA, lenA - aA, COL.fCore)
+    + seg(yB, offB, lenB - aB, COL.rCore) + seg(yB, offB + lenB - aB, aB, COL.rAdapt);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block">
+    ${strands}${bonds}
+    <text x="${(10 + offA * bw).toFixed(1)}" y="${yA - 5}" font-size="7" fill="#9aa3b2">5'</text>
+    <text x="${(10 + offB * bw).toFixed(1)}" y="${H - 1}" font-size="7" fill="#9aa3b2">3'</text>
+  </svg><div style="font-size:10px;color:#9aa3b2">${bp.length} inter-strand bond${bp.length === 1 ? "" : "s"}</div>`;
+}
+
+// Full 2-D layout from ViennaRNA's naview coordinates (same engine as plot_dimer).
+function svgStructure(d, size, adaptA, adaptB) {
+  if (!d.xy || !d.xy.length) return `<div class="hint">no layout available</div>`;
+  const S = size || 260, pad = 12;
+  const xs = d.xy.map(p => p[0]), ys = d.xy.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sc = Math.min((S - 2 * pad) / Math.max(1, x1 - x0), (S - 2 * pad) / Math.max(1, y1 - y0));
+  const px = p => pad + (p[0] - x0) * sc, py = p => S - pad - (p[1] - y0) * sc;
+  const split = d.split;
+  // colour by strand and by whether the base is in the adapter or the annealing core
+  const baseCol = i => {
+    const inB = split != null && i >= split;
+    const k = inB ? i - split : i;
+    const alen = inB ? (adaptB || 0) : (adaptA || 0);
+    if (inB) return k < alen ? COL.rAdapt : COL.rCore;
+    return k < alen ? COL.fAdapt : COL.fCore;
+  };
+  let bb = "";
+  for (const [i, j] of d.pairs) {
+    const inter = split != null && ((i < split) !== (j < split));
+    bb += `<line x1="${px(d.xy[i]).toFixed(1)}" y1="${py(d.xy[i]).toFixed(1)}"
+      x2="${px(d.xy[j]).toFixed(1)}" y2="${py(d.xy[j]).toFixed(1)}"
+      stroke="${inter ? COL.bond : "#cbd5e1"}" stroke-width="${inter ? 1.3 : 0.9}"/>`;
+  }
+  let back = "";
+  for (let i = 1; i < d.xy.length; i++) {
+    if (split != null && i === split) continue;        // do not join the two strands
+    back += `<line x1="${px(d.xy[i-1]).toFixed(1)}" y1="${py(d.xy[i-1]).toFixed(1)}"
+      x2="${px(d.xy[i]).toFixed(1)}" y2="${py(d.xy[i]).toFixed(1)}"
+      stroke="${baseCol(i)}" stroke-width="1.4"/>`;
+  }
+  const dots = d.xy.map((p, i) => `<circle cx="${px(p).toFixed(1)}" cy="${py(p).toFixed(1)}"
+      r="1.5" fill="${baseCol(i)}"/>`).join("");
+  return `<svg viewBox="0 0 ${S} ${S}" style="width:100%;max-width:${S}px;height:auto;display:block">
+    ${bb}${back}${dots}</svg>
+    <div class="hint">ΔG ${d.dg} kcal/mol${d.split != null
+      ? ` · ${d.inter_pairs} inter-strand pairs` : ""}</div>${colourLegend(false)}`;
+}
+
+// ---------------------------------------------------------------- hover tooltip
+function tipHTML(p) {
+  const s = p.struct; if (!s) return "";
+  const lim = LAST_ADAPTER.f ? s.adapted_mfe_threshold : s.mfe_threshold;
+  const row = (lbl, v, p3, thr) => {
+    const bad = (thr != null && v != null && v < thr);
+    return `<tr><td>${lbl}</td><td class="v${bad ? " bad" : ""}">${v}</td>`
+         + `<td class="v" style="color:#9aa3b2">${p3 == null ? "" : p3}</td></tr>`;
+  };
+  const gfx = s.heterodimer_ss
+    ? `<div style="margin-bottom:5px">
+       ${svgDuplex(s.heterodimer_ss, s.f_len, s.r_len_full, 310, adaptLenF(), adaptLenR())}
+       ${colourLegend(true)}</div>` : "";
+  return `${gfx}<table>
+    <tr><td></td><td class="v" style="color:#9aa3b2">Vienna</td>
+        <td class="v" style="color:#9aa3b2">primer3</td></tr>
+    ${row("F hairpin", s.f_hairpin, s.f_hairpin_p3, lim)}
+    ${row("F homodimer", s.f_homodimer, s.f_homodimer_p3, lim)}
+    ${row("R hairpin", s.r_hairpin, s.r_hairpin_p3, lim)}
+    ${row("R homodimer", s.r_homodimer, s.r_homodimer_p3, lim)}
+    ${row("heterodimer", s.heterodimer, s.heterodimer_p3, lim)}
+  </table>
+  <div style="margin-top:5px;color:#9aa3b2">kcal/mol. Red is past your
+   ${LAST_ADAPTER.f ? "adapted_mfe" : "mfe"}_threshold (${lim}). Click the row for duplex
+   structures and amplicon stats.</div>`;
+}
+
+// Viewer tooltip: the hovered primer's own vitals, its self-structure and the
+// heterodimer with its partner, drawn as 2-D layouts.
+function tipViewerHTML(p, idx, side) {
+  const s = p.struct || {};
+  const isF = side === "F";
+  const tm = isF ? p.f_tm : p.r_tm, gc = isF ? p.f_gc : p.r_gc;
+  const len = isF ? p.f_len : p.r_len, start = isF ? p.f_start : p.r_start;
+  const self_v = isF ? s.f_homodimer : s.r_homodimer;
+  const self_p3 = isF ? s.f_homodimer_p3 : s.r_homodimer_p3;
+  const hair = isF ? s.f_hairpin : s.r_hairpin;
+  const lim = LAST_ADAPTER.f ? s.adapted_mfe_threshold : s.mfe_threshold;
+  const bad = v => (lim != null && v != null && v < lim) ? ' class="v bad"' : ' class="v"';
+
+  const vitals = `<table style="margin-bottom:5px">
+    <tr><td>position</td><td class="v" colspan="2" style="text-align:left">${start}, ${len} nt</td></tr>
+    <tr><td>Tm / GC</td><td class="v" colspan="2" style="text-align:left">${tm} °C · ${gc}%</td></tr>
+    <tr><td>product</td><td class="v" colspan="2" style="text-align:left">${p.product} bp</td></tr>
+    <tr><td>hairpin</td><td${bad(hair)}>${hair}</td><td class="v" style="color:#9aa3b2">${isF ? s.f_hairpin_p3 : s.r_hairpin_p3}</td></tr>
+    <tr><td>homodimer</td><td${bad(self_v)}>${self_v}</td><td class="v" style="color:#9aa3b2">${self_p3}</td></tr>
+    <tr><td>heterodimer</td><td${bad(s.heterodimer)}>${s.heterodimer}</td><td class="v" style="color:#9aa3b2">${s.heterodimer_p3}</td></tr>
+  </table>`;
+
+  const c = SS_CACHE[idx];
+  let ss;
+  if (c) {
+    const selfLayout = isF ? c.fhomo : c.rhomo;
+    const selfAd = isF ? adaptLenF() : adaptLenR();
+    ss = `<div class="ssrow" style="grid-template-columns:1fr 1fr">
+      <div class="ssbox"><h6>${side} self-structure</h6>
+        ${svgStructure2(selfLayout, 150, selfAd, 0)}</div>
+      <div class="ssbox"><h6>F × R heterodimer</h6>
+        ${svgStructure2(c.het, 150, adaptLenF(), adaptLenR())}</div></div>
+      ${colourLegend(true)}`;
+  } else {
+    ss = `<div style="font-size:10px;color:#9aa3b2;margin-top:4px">
+      2-D structures still loading…</div>`;
+  }
+  return `${vitals}${ss}
+    <div style="margin-top:5px;color:#9aa3b2">kcal/mol; red is past your
+    ${LAST_ADAPTER.f ? "adapted_mfe" : "mfe"}_threshold (${lim}).
+    Blue = forward strand, amber = reverse, red = inter-strand pairs.</div>`;
+}
+
+// Compact variant of svgStructure for the tooltip: no caption, tighter padding.
+function svgStructure2(d, size, adaptA, adaptB) {
+  if (!d || !d.xy || !d.xy.length) return `<div style="font-size:9px;color:#6b7684">n/a</div>`;
+  const S = size || 118, pad = 6;
+  const xs = d.xy.map(q => q[0]), ys = d.xy.map(q => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sc = Math.min((S - 2 * pad) / Math.max(1, x1 - x0), (S - 2 * pad) / Math.max(1, y1 - y0));
+  const px = q => pad + (q[0] - x0) * sc, py = q => S - pad - (q[1] - y0) * sc;
+  const split = d.split;
+  const baseCol = i => {
+    const inB = split != null && i >= split;
+    const k = inB ? i - split : i;
+    const alen = inB ? (adaptB || 0) : (adaptA || 0);
+    if (inB) return k < alen ? COL.rAdaptD : COL.rCoreD;
+    return k < alen ? COL.fAdaptD : COL.fCoreD;
+  };
+  let bb = "", back = "";
+  for (const [i, j] of d.pairs) {
+    const inter = split != null && ((i < split) !== (j < split));
+    bb += `<line x1="${px(d.xy[i]).toFixed(1)}" y1="${py(d.xy[i]).toFixed(1)}"
+      x2="${px(d.xy[j]).toFixed(1)}" y2="${py(d.xy[j]).toFixed(1)}"
+      stroke="${inter ? "#f87171" : "#6b7280"}" stroke-width="${inter ? 1.1 : 0.7}"/>`;
+  }
+  for (let i = 1; i < d.xy.length; i++) {
+    if (split != null && i === split) continue;
+    back += `<line x1="${px(d.xy[i-1]).toFixed(1)}" y1="${py(d.xy[i-1]).toFixed(1)}"
+      x2="${px(d.xy[i]).toFixed(1)}" y2="${py(d.xy[i]).toFixed(1)}"
+      stroke="${baseCol(i)}" stroke-width="1.1"/>`;
+  }
+  return `<svg viewBox="0 0 ${S} ${S}" style="width:100%;height:auto;display:block">
+    ${bb}${back}</svg>
+    <div style="font-size:9px;color:#9aa3b2;text-align:center">${d.dg}</div>`;
+}
+
+let TIP_KEY = null;
+
+// `key` identifies what is being described. Rebuilding the HTML on every mousemove
+// means re-rendering several SVGs at 60 Hz and forcing a layout each time, which is
+// enough to make the tooltip stutter or appear not to work at all. When the key is
+// unchanged we only move it.
+function showTip(html, ev, key) {
+  const t = $("tip");
+  if (key === undefined || key !== TIP_KEY) {
+    t.innerHTML = html;
+    TIP_KEY = key === undefined ? null : key;
+  }
+  t.classList.add("on");
+  const pad = 14, w = t.offsetWidth, h = t.offsetHeight;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = Math.max(8, ev.clientY - h - pad);
+  t.style.left = x + "px"; t.style.top = y + "px";
+}
+function hideTip() { $("tip").classList.remove("on"); TIP_KEY = null; }
+
+// ---------------------------------------------------------------- pair detail
+async function showPairDetail(i) {
+  const p = PAIRS[i];
+  const host = document.getElementById("detail");
+  if (!host) return;
+  host.innerHTML = `<div class="detail"><h4>Pair ${i + 1} — loading structures…</h4></div>`;
+  try {
+    let d = DETAIL_CACHE[i];
+    if (!d) {
+      d = await api("/api/pair_detail", {
+        seq: SEQ, f_seq: p.f_seq, r_seq: p.r_seq,
+        f_start: p.f_start, r_start: p.r_start, r_len: p.r_len,
+        adapter_f: LAST_ADAPTER.f || "", adapter_r: LAST_ADAPTER.r || "",
+      });
+      DETAIL_CACHE[i] = d;
+    }
+    const side = (lbl, o) => {
+      const l = ladder(o.full, o.full, o.homodimer.structure);
+      const adLen = (lbl === "Forward") ? adaptLenF() : adaptLenR();
+      return `<div><b>${lbl}</b>
+        <dl class="kv">
+          <dt>oligo</dt><dd class="seq" style="font-family:ui-monospace,monospace">${o.full}</dd>
+          <dt>Tm (tool / primer3)</dt><dd>${o.tm_tool} / ${o.tm_primer3} °C</dd>
+          <dt>hairpin ΔG</dt><dd>${o.hairpin.dg} (primer3 ${o.hairpin_p3}) kcal/mol</dd>
+          <dt>homodimer ΔG</dt><dd>${o.homodimer.dg} (primer3 ${o.homodimer_p3}) kcal/mol</dd>
+        </dl>
+        ${svgDuplex(o.homodimer.structure, o.full.length, o.full.length, 330, adLen, adLen)}
+        <pre class="ladder">${l.text}</pre>
+        <div class="hint">${l.inter} inter-strand pairs${l.intra ? `, ${l.intra} intramolecular` : ""}
+        ${adLen ? ` · first ${adLen} nt are adapter` : ""}</div></div>`;
+    };
+    const het = ladder(d.forward.full, d.reverse.full, d.heterodimer.structure);
+    const a = d.amplicon || {};
+    host.innerHTML = `<div class="detail">
+      <h4>Pair ${i + 1}: F ${p.f_start} × R ${p.r_start} — ${p.product} bp</h4>
+      <div class="grid2">${side("Forward", d.forward)}${side("Reverse", d.reverse)}</div>
+      <div id="ssgrid" class="grid2" style="margin-top:12px"></div>
+      <div style="margin-top:12px"><b>Heterodimer</b>
+        <dl class="kv"><dt>ΔG</dt><dd>${d.heterodimer.dg} (primer3 ${d.heterodimer_p3}) kcal/mol</dd></dl>
+        <pre class="ladder">${het.text}</pre>
+        <div class="hint">${het.inter} inter-strand pairs between the two primers</div></div>
+      ${a.length ? `<div style="margin-top:12px"><b>Amplicon</b>
+        <dl class="kv">
+          <dt>span</dt><dd>${a.start}–${a.end} (${a.length} bp)</dd>
+          <dt>GC</dt><dd>${a.gc}%</dd>
+          <dt>worst 80 nt window</dt><dd>${a.worst_window_mfe_per_nt} kcal/mol/nt at ${a.worst_window_pos}</dd>
+        </dl>
+        <div class="hint">${a.note}</div>
+        <div class="bar"><button class="ghost" id="anaamp">Analyse this amplicon</button></div></div>` : ""}
+    </div>`;
+    const ab = document.getElementById("anaamp");
+    if (ab) ab.onclick = () => analyse(a.start, a.end);
+    // draw the 2-D layouts after the panel is in place, so the text is readable first
+    drawStructures(i, d);
+  } catch (err) {
+    host.innerHTML = `<div class="detail"><b>Could not load pair detail</b>
+      <div class="fix">${err.message}</div></div>`;
+  }
+}
+
+// ---------------------------------------------------------------- check primers
+function primerCard(lbl, p) {
+  if (!p) return "";
+  const L = p.location;
+  const loc = !L ? `<dt>location</dt><dd style="color:var(--mut)">no sequence loaded</dd>`
+    : `<dt>located</dt><dd>${L.start}–${L.end} on ${L.strand} strand
+        ${L.exact ? `<span class="pill ok">exact</span>`
+                  : `<span class="pill no">${L.mismatches} mismatch${L.mismatches===1?"":"es"}</span>`}
+        ${(!L.exact && L.mismatch_pos && L.mismatch_pos.length)
+            ? `<div class="hint">mismatch at position${L.mismatch_pos.length===1?"":"s"}
+               ${L.mismatch_pos.join(", ")} of the primer${L.mismatches_near_3prime
+               ? ` — ${L.mismatches_near_3prime} within 5 nt of the 3' end, which is where
+               a mismatch actually blocks extension` : ""}</div>` : ""}</dd>`;
+  return `<div><b>${lbl}</b>
+    <dl class="kv">
+      <dt>core</dt><dd style="font-family:ui-monospace,monospace">${p.core}</dd>
+      ${p.adapter ? `<dt>adapter</dt><dd style="font-family:ui-monospace,monospace">${p.adapter}
+        <span class="hint">(${p.adapter_name})</span></dd>` : ""}
+      <dt>length / GC</dt><dd>${p.length} nt · ${p.gc}%</dd>
+      <dt>Tm (tool / primer3)</dt><dd>${p.tm_tool} / ${p.tm_primer3} °C</dd>
+      <dt>3' end</dt><dd>${p.three_prime} ${p.gc_clamp ? "(G/C clamp)" : "(no G/C clamp)"}</dd>
+      <dt>hairpin / homodimer</dt><dd>${p.hairpin} / ${p.homodimer} kcal/mol</dd>
+      ${loc}
+      <dt>primer3 (stock)</dt><dd>${p.p3_default_ok ? `<span class="pill ok">accepts</span>`
+        : `<span class="pill no">rejects</span> <span class="hint">${p.p3_default_reason}</span>`}</dd>
+      <dt>your filters</dt><dd>${p.op_rejection
+        ? `<span class="pill no">rejects</span> <span class="hint">${p.op_rejection}</span>`
+        : `<span class="pill ok">passes</span>`}</dd>
+    </dl></div>`;
+}
+
+async function runCheck(findPartner) {
+  const host = $("detail");
+  const f = $("chkf").value.trim(), r = $("chkr").value.trim();
+  if (!f && !r) { showError("No primers", "Paste at least one oligo."); return; }
+  const body = { seq: SEQ || null, f_oligo: f || null, r_oligo: r || null,
+                 adapter_set: $("adapter").value,
+                 tm_threshold: $("tm").value === "" ? null : +$("tm").value,
+                 min_length: $("minlen").value === "" ? null : +$("minlen").value,
+                 max_length: $("maxlen").value === "" ? null : +$("maxlen").value };
+  if (findPartner) {
+    const w = findPartner === "f" ? numF() : numR();
+    if (!SEQ) { showError("No sequence", "Partner search needs a sequence."); return; }
+    if (!w) { showError("No window", `Set the ${findPartner.toUpperCase()} search region first.`); return; }
+    body.find_partner = findPartner; body.partner_window = w;
+  }
+  host.innerHTML = `<div class="detail"><h4>Checking…</h4></div>`;
+  try {
+    const d = await api("/api/check_primers", body);
+    let h = `<div class="detail"><h4>Primer check</h4><div class="grid2">
+      ${primerCard("Forward", d.forward)}${primerCard("Reverse", d.reverse)}</div>`;
+    if (d.heterodimer !== undefined) {
+      h += `<div style="margin-top:12px"><b>As a pair</b><dl class="kv">
+        <dt>heterodimer</dt><dd>${d.heterodimer} (primer3 ${d.heterodimer_p3}) kcal/mol</dd>
+        <dt>Tm difference</dt><dd>${d.tm_difference} °C</dd>
+        ${d.amplicon ? `<dt>amplicon</dt><dd>${d.amplicon.start}–${d.amplicon.end}
+          (${d.amplicon.length} bp, ${d.amplicon.gc}% GC)
+          ${d.amplicon.orientation_ok ? `<span class="pill ok">orientation OK</span>`
+            : `<span class="pill no">orientation wrong — these will not amplify</span>`}</dd>` : ""}
+      </dl></div>`;
+    }
+    if (d.partners) {
+      const P = d.partners;
+      h += `<div style="margin-top:12px"><b>Candidate ${P.side.toUpperCase()} partners</b>
+        <span class="hint">${P.n_considered} considered in ${P.window[0]}–${P.window[1]},
+        ${P.n_compatible} compatible</span>`;
+      if (P.advice) {
+        h += `<div class="msg blocking" style="margin-top:6px"><b>No compatible partner</b>:
+          ${P.n_considered} candidates, ${P.rejected.tm_difference} failed on Tm difference,
+          ${P.rejected.heterodimer} on cross-dimer.<div class="fix">→ ${P.advice}</div></div>`;
+      }
+      h += P.rows.length ? `<table style="margin-top:6px"><thead><tr><th></th><th>start</th>
+        <th>primer</th><th>len</th><th>Tm</th><th>ΔTm</th><th>GC%</th><th>hetero</th>
+        <th>product</th><th>verdict</th></tr></thead><tbody>`
+        + P.rows.map(x => `<tr${x.ok ? "" : ' style="opacity:.72"'}>
+          <td>${x.ok ? `<span class="pill ok">ok</span>` : `<span class="pill no">no</span>`}</td>
+          <td>${x.start}</td><td class="seq">${x.seq}</td><td>${x.length}</td>
+          <td>${x.tm}</td><td>${x.tm_diff}</td><td>${x.gc}</td><td>${x.heterodimer}</td>
+          <td>${x.product}</td>
+          <td class="hint" style="white-space:normal">${x.why || "passes"}</td></tr>`).join("")
+        + `</tbody></table>
+           <p class="hint">Near misses are shown too, greyed, with the reason — so you can see
+           how far off they are rather than just getting an empty list. Supplied primer Tm
+           ${P.known_tm} °C, tm_tolerance ${P.tm_tolerance}, dimer limit ${P.het_limit}.</p>`
+        : `<div class="msg blocking">No candidates at all in that window — the search itself
+           returned nothing. Check the Tm threshold and window size.</div>`;
+      h += `</div>`;
+    }
+    host.innerHTML = h + `</div>`;
+    if (d.forward && d.forward.location) {
+      const L = d.forward.location;
+      gotoPos(L.start, L.end, "#fde047");
+    }
+  } catch (err) {
+    host.innerHTML = `<div class="detail"><b>Check failed</b><div class="fix">${err.message}</div></div>`;
+  }
+}
+
+// Fetch the 2-D layouts for a few pairs in the background so the viewer tooltip can
+// draw them with no lag. Three layouts per pair at ~50 ms each, so a handful of pairs
+// costs well under a second and runs after the table is already on screen.
+async function prefetchStructures(indices) {
+  for (const i of indices) {
+    if (SS_CACHE[i] || !PAIRS[i]) continue;
+    const p = PAIRS[i];
+    const f = p.f_oligo, r = p.r_oligo;
+    try {
+      const [fh, rh, het] = await Promise.all([
+        api("/api/structure_layout", { a: f }),
+        api("/api/structure_layout", { a: r }),
+        api("/api/structure_layout", { a: f, b: r }),
+      ]);
+      SS_CACHE[i] = { fhomo: fh, rhomo: rh, het };
+    } catch (e) { SS_CACHE[i] = null; }
+  }
+}
+
+async function drawStructures(i, d) {
+  const host = document.getElementById("ssgrid");
+  if (!host) return;
+  host.innerHTML = `<div class="hint">drawing structures…</div>`;
+  try {
+    const [fh, het] = await Promise.all([
+      api("/api/structure_layout", { a: d.forward.full }),
+      api("/api/structure_layout", { a: d.forward.full, b: d.reverse.full }),
+    ]);
+    host.innerHTML =
+      `<div><b>Forward self-structure</b>${svgStructure(fh, 230, adaptLenF(), 0)}</div>
+       <div><b>Forward × reverse</b>${svgStructure(het, 230, adaptLenF(), adaptLenR())}</div>`;
+  } catch (err) {
+    host.innerHTML = `<div class="hint">structure layout unavailable: ${err.message}</div>`;
+  }
+}
+
+// ---------------------------------------------------------------- analysis
+async function analyse(start, end) {
+  const host = document.getElementById("analysis");
+  if (!host) return;
+  host.innerHTML = `<div class="detail"><h4>Analysing ${start}–${end}…</h4></div>`;
+  try {
+    const d = await api("/api/analyze", { seq: SEQ, start, end });
+    const s = d.summary;
+    const marks = s.worst_structure_pos != null
+      ? [{ pos: s.worst_structure_pos, color: "#dc2626" }] : [];
+    host.innerHTML = `<div class="detail">
+      <h4>Region ${d.start}–${d.end} &nbsp;<span class="hint" style="font-weight:400">
+        ${d.probe} nt probe, ${d.window} nt folding window, step ${d.step}</span></h4>
+      <dl class="kv" style="grid-template-columns:auto auto auto auto;margin-bottom:6px">
+        <dt>mean GC</dt><dd>${s.gc_mean}%</dd>
+        <dt>local Tm</dt><dd>${s.tm_min}–${s.tm_max} °C (mean ${s.tm_mean})</dd>
+      </dl>
+      ${svgTrack(`GC% over a ${d.probe} nt window`, d.gc.pos, d.gc.value,
+                 { min: 0, max: 100, threshold: 50, fill: "#bfdbfe", stroke: "#1d4ed8" })}
+      ${svgTrack(`local Tm of a ${d.probe}-mer (°C)`, d.tm.pos, d.tm.value,
+                 { threshold: $("tm").value ? +$("tm").value : null, dp: 0,
+                   fill: "#fed7aa", stroke: "#c2410c" })}
+      ${svgTrack("folding energy per nt (lower = more structured)", d.mfe_per_nt.pos,
+                 d.mfe_per_nt.value, { dp: 2, fill: "#ddd6fe", stroke: "#6d28d9", marks })}
+      ${svgAnnotationLane(d.start, d.end)}
+      <div class="hint">Green and red bands mark the forward and reverse search regions.
+        Dashed blue line is the threshold; dashed red marks the most structured window
+        (${s.worst_structure_mfe_per_nt} kcal/mol/nt at ${s.worst_structure_pos}).</div>
+    </div>`;
+  } catch (err) {
+    host.innerHTML = `<div class="detail"><b>Analysis failed</b><div class="fix">${err.message}</div></div>`;
+  }
+}
+
+// ---------------------------------------------------------------- export
+function exportSelected() {
+  const idx = SELECTED.size ? [...SELECTED].sort((a, b) => a - b) : PAIRS.map((_, i) => i);
+  if (!idx.length) { showError("Nothing to export", "Design some primers first."); return; }
+  const cols = ["pair", "f_start", "f_oligo", "f_len", "f_tm", "f_gc",
+                "r_start", "r_oligo", "r_len", "r_tm", "r_gc", "product", "score",
+                "p3_default_ok", "p3_default_penalty", "p3_default_reason"];
+  const rows = [cols.join("\t")];
+  for (const i of idx) {
+    const p = PAIRS[i];
+    rows.push(cols.map(c => c === "pair" ? (i + 1)
+                      : (p[c] === null || p[c] === undefined ? "" : String(p[c]).replace(/\t/g, " ")))
+              .join("\t"));
+  }
+  const name = ((PARSED && PARSED.name) || "primers") + "_primers.tsv";
+  const blob = new Blob([rows.join("\n")], { type: "text/tab-separated-values" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function drawAnnList() {
+  if (!USER_ANN.length) { $("annlist").textContent = "none added"; return; }
+  $("annlist").innerHTML = USER_ANN.map((a, i) =>
+    `<div style="display:flex;align-items:center;gap:6px;margin:2px 0">
+       <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${a.color}"></span>
+       <span style="flex:1">${a.name} <span style="color:#9aa3b2">${a.start}–${a.end}</span></span>
+       <button class="go" data-go="${i}">go</button>
+       <button class="ghost" data-i="${i}" style="width:auto;padding:0 6px;line-height:1.4">&times;</button>
+     </div>`).join("");
+  $("annlist").querySelectorAll("button[data-go]").forEach(b => b.onclick = () => {
+    const a = USER_ANN[+b.dataset.go]; gotoPos(a.start, a.end, a.color);
+  });
+  $("annlist").querySelectorAll("button[data-i]").forEach(b => b.onclick = () => {
+    USER_ANN.splice(+b.dataset.i, 1); drawAnnList(); render();
+  });
+}
+
+// Case-based auto-annotation is a fallback for a bare pasted sequence. A GenBank or
+// FASTA file that already carries features has better information than letter case, and
+// adding promoter/CDS bars on top of it buries what the file actually said.
+function updateAutoAnn() {
+  const btn = $("autoann"), info = $("caseinfo");
+  let reason = "";
+  if (!SEQ) reason = "load a sequence first";
+  else if (SRC_KIND === "genbank" || SRC_HAS_ANN)
+    reason = "this file already has its own annotations, so case is not used";
+  else if (CASE_RUNS.length < 2) reason = "the sequence is all one case — nothing to split on";
+  btn.disabled = !!reason;
+  ["caseupper", "caselower"].forEach(id => { $(id).disabled = !!reason; });
+  info.textContent = reason || `${CASE_RUNS.length} case runs detected — ready to annotate`;
+}
+
+function applyBuffer() {
+  const b = BUFFERS.find(x => x.id === $("buffer").value);
+  if (!b) return;
+  $("c_primer").value = b.primer;
+  $("c_mon").value = b.mon;
+  $("c_mg").value = b.mg;
+  $("c_dntp").value = b.dntp;
+  $("buffernote").innerHTML = b.note
+    + (b.mon_known ? "" : ` <b style="color:var(--warn)">Monovalent is an assumption, not a
+       published value — if you know your buffer's KCl, enter it.</b>`);
+}
+
+function collectConditions() {
+  const v = id => $(id).value === "" ? null : +$(id).value;
+  const c = { oligo_conc: v("c_primer"), mon: v("c_mon"), mg: v("c_mg"), dntp: v("c_dntp") };
+  return Object.values(c).some(x => x !== null) ? c : null;
+}
+
+$("autoann").onclick = () => {
+  if (!SEQ) { showError("No sequence", "Load a sequence first."); return; }
+  if (SRC_KIND === "genbank" || SRC_HAS_ANN) {
+    showError("File already annotated",
+      "This sequence came with its own annotations. Case-based guessing would sit on top "
+      + "of them and hide what the file actually says, so it is only offered for a plain "
+      + "pasted sequence.");
+    return;
+  }
+  if (CASE_RUNS.length < 2) {
+    showError("Nothing to split on",
+      "This sequence is all one case, so UPPER/lower cannot mark the promoter and CDS. "
+      + "Biopython uppercases GenBank sequences, so the case is read from the raw ORIGIN "
+      + "block — if the file itself is single-case there is nothing to infer.");
+    return;
+  }
+  const up = $("caseupper").value.trim() || "promoter";
+  const lo = $("caselower").value.trim() || "CDS";
+  let n = 0;
+  for (const r of CASE_RUNS) {
+    const name = r.upper ? up : lo;
+    if (USER_ANN.some(a => a.start === r.start && a.end === r.end)) continue;
+    USER_ANN.push({ name, start: r.start, end: r.end, direction: r.upper ? 0 : 1,
+                    color: r.upper ? "#9ec5fe" : "#b7e4c7" });
+    n++;
+  }
+  drawAnnList(); render();
+  $("caseinfo").textContent = `added ${n} annotation${n === 1 ? "" : "s"} from case`;
+};
+
+$("addann").onclick = () => {
+  if (!SEQ) { showError("No sequence", "Load a sequence before adding annotations."); return; }
+  let st = $("annstart").value === "" ? null : +$("annstart").value;
+  let en = $("annend").value === "" ? null : +$("annend").value;
+  if (st === null || en === null) {          // fall back to the dragged selection
+    if (!SEL) { showError("No range", "Enter start and end, or drag a selection in the viewer first."); return; }
+    [st, en] = SEL;
+  }
+  if (st > en) [st, en] = [en, st];
+  st = Math.max(0, st); en = Math.min(SEQ.length, en);
+  if (en - st < 1) { showError("Empty range", "Start and end are the same position."); return; }
+  USER_ANN.push({ name: $("annname").value.trim() || `annotation ${USER_ANN.length + 1}`,
+                  start: st, end: en, direction: +$("anndir").value,
+                  color: $("anncolor").value });
+  $("annname").value = ""; $("annstart").value = ""; $("annend").value = "";
+  drawAnnList(); render();
+};
+
+const BASIC_KEYS = new Set(["tm_threshold", "tm_opt", "min_length", "max_length",
+  "end_in_GC", "min_product_size", "max_product_size", "opt_product_size"]);
+
+function buildAdvanced() {
+  const D = (INFO && INFO.defaults) || {};
+  const keys = Object.keys(D).filter(k => !BASIC_KEYS.has(k) &&
+      (typeof D[k] === "number" || typeof D[k] === "string"));
+  if (!keys.length) { $("advwrap").innerHTML = `<div class="hint">none reported</div>`; return; }
+  $("advwrap").innerHTML = keys.map(k =>
+    `<label style="margin-top:6px">${k} <span class="hint">(${D[k]})</span></label>
+     <input class="adv" data-k="${k}" type="${typeof D[k] === "number" ? "number" : "text"}"
+       step="any" placeholder="${D[k]}">`).join("");
+}
+
+function collectOverrides() {
+  const o = {};
+  document.querySelectorAll("input.adv").forEach(el => {
+    if (el.value !== "") o[el.dataset.k] = el.type === "number" ? +el.value : el.value;
+  });
+  return Object.keys(o).length ? o : null;
+}
+
+$("advreset").onclick = () => {
+  document.querySelectorAll("input.adv").forEach(el => { el.value = ""; });
+};
+
+$("chkrun").onclick = () => runCheck(null);
+$("findf").onclick = () => runCheck("f");
+$("findr").onclick = () => runCheck("r");
+
+$("sidetoggle").onclick = () => {
+  $("main").classList.toggle("collapsed");
+  if (SEQ) setTimeout(render, 60);     // viewer width changed
+};
+// Set one window so that every product it can make falls inside min/max, given the
+// other window. From  shortest = r0 - f1  and  longest = r1 - f0:
+//    F:  f0 = r1 - maxP ,  f1 = r0 - minP
+//    R:  r0 = f1 + minP ,  r1 = f0 + maxP
+// This sets the region rather than intersecting with it, so it can widen a region that
+// was too narrow as well as shrink one that was too generous.
+function trimRegion(which) {
+  const f = numF(), r = numR();
+  if (!f || !r) { showError("Set both regions", "Fitting needs an F and an R region."); return; }
+  const minP = $("minprod").value === "" ? null : +$("minprod").value;
+  const maxP = $("maxprod").value === "" ? null : +$("maxprod").value;
+  if (minP == null && maxP == null) {
+    showError("No product size set", "Enter a product size min and/or max first.");
+    return;
+  }
+  let a, b;
+  if (which === "f") {
+    a = maxP != null ? r[1] - maxP : f[0];
+    b = minP != null ? r[0] - minP : f[1];
+  } else {
+    a = minP != null ? f[1] + minP : r[0];
+    b = maxP != null ? f[0] + maxP : r[1];
+  }
+  a = Math.max(0, Math.round(a)); b = Math.min(SEQ.length, Math.round(b));
+  if (b - a < 18) {
+    showError("No usable window",
+      `Fitting the ${which.toUpperCase()} region to that product size leaves `
+      + `${Math.max(0, b - a)} bp, below the 18 bp minimum primer length. `
+      + `Widen the product range, or move the other region.`);
+    return;
+  }
+  if (which === "f") { $("f0").value = a; $("f1").value = b; }
+  else { $("r0").value = a; $("r1").value = b; }
+  geom();
+  gotoPos(a, b, which === "f" ? "#86efac" : "#fca5a5");
+}
+$("trimf").onclick = () => trimRegion("f");
+$("trimr").onclick = () => trimRegion("r");
+
+$("gof").onclick = () => { const f = numF(); if (f) gotoPos(f[0], f[1], "#86efac"); };
+$("gor").onclick = () => { const r = numR(); if (r) gotoPos(r[0], r[1], "#fca5a5"); };
+
+$("anaregion").onclick = () => {
+  if (!SEQ) { showError("No sequence", "Load a sequence first."); return; }
+  const f = numF(), r = numR();
+  if (!f || !r) { showError("No regions", "Set both search regions, or use Analyse all."); return; }
+  analyse(f[0], r[1]);
+};
+$("anaall").onclick = () => {
+  if (!SEQ) { showError("No sequence", "Load a sequence first."); return; }
+  analyse(0, SEQ.length);
+};
+
+$("setF").onclick = () => { if (SEL) { $("f0").value=SEL[0]; $("f1").value=SEL[1]; geom(); } };
+$("setR").onclick = () => { if (SEL) { $("r0").value=SEL[0]; $("r1").value=SEL[1]; geom(); } };
+
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $("seqin").value = await f.text();
+};
+
+$("customchk").onchange = e => { $("customwrap").style.display = e.target.checked ? "" : "none"; };
+$("adapter").onchange = () => {
+  const a = INFO.adapters.find(x => x.name === $("adapter").value);
+  $("adapterseq").textContent = a ? `F: ${a.f || "(none)"}   R: ${a.r || "(none)"}` : "";
+};
+
+$("load").onclick = async () => {
+  const text = $("seqin").value.trim();
+  if (!text) return;
+  $("load").disabled = true; $("load").textContent = "Loading…";
+  try {
+    const d = await api("/api/parse", { text });
+    SEQ = d.seq; PARSED = d.parsed; ANN = d.annotations; PAIRS = []; SEL = null;
+    USER_ANN = []; drawAnnList();
+    $("seqinfo").textContent = `${d.length} bp, ${d.gc}% GC`
+      + (PARSED && PARSED.atg_source ? ` · ATG from ${PARSED.atg_source}` : "");
+    if (PARSED && PARSED.promoter) {
+      $("f0").value = PARSED.promoter[0];
+      $("f1").value = Math.max(PARSED.promoter[0]+18, PARSED.promoter[1]-1800);
+      $("r0").value = Math.max(0, PARSED.atg - 35);
+      $("r1").value = Math.min(d.length, PARSED.atg + 2);
+    }
+    ENZYMES = d.enzymes;
+    CASE_RUNS = d.case_runs || [];
+    SRC_HAS_ANN = !!d.has_annotations;
+    SRC_KIND = d.source || "sequence";
+    updateAutoAnn();
+    const ez = Object.entries(d.enzymes).map(([k,v]) => {
+      const col = ENZ_COLOR[k] || "#1f2430";
+      const head = `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;
+            background:${col};margin-right:5px"></span><b style="color:${v.length ? "var(--bad)" : "var(--ok)"}">
+            ${v.length ? "⚠" : "✓"} ${k}</b> <span style="color:var(--mut)">${v.length} site(s)</span>`;
+      const btns = v.map(h =>
+        `<button class="go" data-s="${h.start}" data-e="${h.end + 1}" data-c="${col}"
+          title="${k} ${h.strand} strand at ${h.start}">${h.start}${h.strand}</button>`).join("");
+      return `<div class="enz">${head}${btns ? `<div style="margin-top:3px">${btns}</div>` : ""}</div>`;
+    }).join("");
+    $("enzymes").innerHTML = ez + `<div class="hint" style="margin-top:6px">An internal site means
+      that enzyme cannot be used for Golden Gate on this fragment without domesticating it.
+      Click a position to jump there.</div>`;
+    $("enzymes").querySelectorAll("button.go").forEach(b => b.onclick = () =>
+      gotoPos(+b.dataset.s, +b.dataset.e, b.dataset.c));
+    geom();
+  } catch (err) {
+    $("seqinfo").textContent = "";
+    $("summary").innerHTML = `<div class="msg fatal"><b>Could not load sequence</b><div class="fix">${err.message}</div></div>`;
+  }
+  $("load").disabled = false; $("load").textContent = "Load sequence";
+};
+
+$("run").onclick = async () => {
+  $("run").disabled = true; $("run").textContent = "Designing…";
+  $("summary").innerHTML = `<p class="hint">Searching…</p>`;
+  $("detail").innerHTML = ""; $("analysis").innerHTML = "";
+  const body = {
+    seq: SEQ, f_window: numF(), r_window: numR(),
+    adapter_set: $("adapter").value,
+    tm_threshold: $("tm").value === "" ? null : +$("tm").value,
+    min_length: $("minlen").value === "" ? null : +$("minlen").value,
+    max_length: $("maxlen").value === "" ? null : +$("maxlen").value,
+    end_in_GC: $("gcclamp").checked ? 1 : 0,
+    min_product_size: $("minprod").value === "" ? null : +$("minprod").value,
+    max_product_size: $("maxprod").value === "" ? null : +$("maxprod").value,
+  };
+  if ($("customchk").checked) { body.adapter_f = $("cadf").value; body.adapter_r = $("cadr").value; }
+  body.overrides = collectOverrides();
+  body.conditions = collectConditions();
+  try {
+    const d = await api("/api/design", body);
+    PAIRS = d.pairs || [];
+    SELECTED = new Set(); DETAIL_CACHE = {}; SS_CACHE = {};
+    LAST_ADAPTER = { f: d.adapter.f || "", r: d.adapter.r || "" };
+    const ov = d.overrides_applied && Object.keys(d.overrides_applied).length
+      ? ` Overrides in effect: ` + Object.entries(d.overrides_applied)
+          .map(([k, v]) => `${k}=${v}`).join(", ") + `.` : "";
+    let html = `<p class="hint">${d.n_forward} forward and ${d.n_reverse} reverse candidates
+                → <b>${PAIRS.length}</b> pair(s). Adapter: ${d.adapter.set}.${ov}</p>`;
+    for (const w of (d.warnings || [])) {
+      html += `<div class="msg blocking"><b>note</b>: ${w}</div>`;
+    }
+    for (const m of (d.diagnostics || [])) {
+      html += `<div class="msg ${m.level}"><b>${m.level}</b>${m.side ? " · "+m.side : ""}: ${m.text}`
+            + (m.fix ? `<div class="fix">→ ${m.fix}</div>` : "") + `</div>`;
+    }
+    if (PAIRS.length) {
+      html += `<div class="bar">
+        <button class="ghost" id="attachsel">Attach selected to sequence</button>
+        <button class="ghost" id="clearsel">Show top 3</button>
+        <button class="ghost" id="exportsel">Export selected (TSV)</button>
+        <span class="hint" id="selcount"></span></div>`;
+      html += `<table><thead><tr>
+        <th></th><th>#</th>
+        <th>F start</th><th>F primer (5'→3')</th><th>len</th><th>Tm</th><th>GC%</th>
+        <th>R start</th><th>R primer (5'→3')</th><th>len</th><th>Tm</th><th>GC%</th>
+        <th>product</th><th>score</th><th>primer3</th><th></th></tr></thead><tbody>`;
+      PAIRS.slice(0, 3).forEach((_, i) => SELECTED.add(i));
+      PAIRS.forEach((p, i) => {
+        const pill = p.p3_default_ok
+          ? `<span class="pill ok">accepts</span>`
+          : `<span class="pill no">rejects</span>`;
+        html += `<tr class="prow${SELECTED.has(i) ? " sel" : ""}" data-i="${i}">
+          <td><input type="checkbox" class="pcheck" data-i="${i}" style="width:auto"
+              ${SELECTED.has(i) ? "checked" : ""}></td>
+          <td>${i + 1}</td>
+          <td>${p.f_start}</td><td class="seq">${p.f_oligo}</td><td>${p.f_len}</td><td>${p.f_tm}</td><td>${p.f_gc}</td>
+          <td>${p.r_start}</td><td class="seq">${p.r_oligo}</td><td>${p.r_len}</td><td>${p.r_tm}</td><td>${p.r_gc}</td>
+          <td>${p.product}</td><td>${p.score ?? ""}</td><td>${pill}</td>
+          <td style="white-space:nowrap">
+            <button class="go" data-goto="${i}" title="Scroll the viewer to this pair">go</button>
+            <button class="go" data-ss="${i}" title="Show full structures for this pair">ss</button>
+          </td></tr>`;
+        if (!p.p3_default_ok && p.p3_default_reason) {
+          html += `<tr><td></td><td colspan="15" class="hint" style="white-space:normal;
+            border-bottom:1px solid var(--bd);padding-bottom:7px">
+            <b>primer3 rejects this at stock settings:</b> ${p.p3_default_reason}
+            ${p.p3_matched_ok ? ` &nbsp;·&nbsp; accepted under your constraints (penalty
+            ${p.p3_matched_penalty}), so this is a settings difference, not a bad primer.` : ""}
+            </td></tr>`;
+        }
+      });
+      html += `</tbody></table>
+        <p class="hint">Lowercase = adapter. Click a row for structures and amplicon stats;
+        tick rows to draw those pairs on the sequence instead of the top 3.
+        <span id="hitinfo"></span></p>`;
+    }
+    $("summary").innerHTML = html;
+
+    if (PAIRS.length) {
+      const updateCount = () => {
+        $("selcount").textContent = SELECTED.size
+          ? `${SELECTED.size} selected — shown on the sequence`
+          : "none selected — nothing drawn on the sequence";
+      };
+      updateCount();
+      $("results").querySelectorAll(".pcheck").forEach(cb => cb.onclick = e => {
+        e.stopPropagation();
+        const i = +cb.dataset.i;
+        cb.checked ? SELECTED.add(i) : SELECTED.delete(i);
+        cb.closest("tr").classList.toggle("sel", cb.checked);
+        updateCount();
+      });
+      $("results").querySelectorAll("tr.prow").forEach(tr => {
+        const i = +tr.dataset.i;
+        tr.onclick = () => showPairDetail(i);
+        tr.onmousemove = ev => showTip(tipHTML(PAIRS[i]), ev, "row" + i);
+        tr.onmouseleave = hideTip;
+      });
+      $("results").querySelectorAll("button[data-ss]").forEach(b => b.onclick = async ev => {
+        ev.stopPropagation(); hideTip();
+        await showPairDetail(+b.dataset.ss);
+        const d = document.getElementById("detail");
+        if (d) d.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      $("results").querySelectorAll("button[data-goto]").forEach(b => b.onclick = ev => {
+        ev.stopPropagation(); hideTip();
+        const p = PAIRS[+b.dataset.goto];
+        gotoPos(p.f_start, p.r_start + p.r_len, "#bfdbfe");
+      });
+      $("attachsel").onclick = () => {
+        if (!SELECTED.size) { showError("Nothing selected", "Tick one or more rows first."); return; }
+        render();
+      };
+      $("clearsel").onclick = () => {
+        SELECTED.clear();
+        $("results").querySelectorAll(".pcheck").forEach(cb => {
+          cb.checked = false; cb.closest("tr").classList.remove("sel");
+        });
+        updateCount(); render();
+      };
+      $("exportsel").onclick = exportSelected;
+      // report how many hover targets were found in the viewer, so a selector mismatch
+      // shows up as a number rather than as nothing happening
+      prefetchStructures(PAIRS.map((_, i) => i).slice(0, 6));
+      setTimeout(() => {
+        HIT_COUNT = tagPrimerNodes($("viewer"));
+        const el = document.getElementById("hitinfo");
+        if (el) el.textContent = HIT_COUNT
+          ? ` Hoverable primers on the sequence: ${HIT_COUNT}.`
+          : " Hover on the sequence unavailable — use the ss button for structures.";
+      }, 400);
+    }
+    render();
+  } catch (err) {
+    $("summary").innerHTML = `<div class="msg fatal"><b>Design failed</b><div class="fix">${err.message}</div></div>`;
+  }
+  $("run").disabled = false; $("run").textContent = "Design primers";
+};
+
+
+// Draggable divider between the viewer and the results table.
+(function () {
+  const sp = $("split"), box = $("viewer"), right = $("right");
+  let dragging = false;
+  const apply = y => {
+    const r = right.getBoundingClientRect();
+    const h = Math.min(r.height - 97, Math.max(160, y - r.top));
+    box.style.flex = `0 0 ${h}px`;
+    return h;
+  };
+  sp.addEventListener("mousedown", e => {
+    dragging = true; sp.classList.add("dragging");
+    document.body.classList.add("resizing"); e.preventDefault();
+  });
+  window.addEventListener("mousemove", e => { if (dragging) apply(e.clientY); });
+  window.addEventListener("mouseup", () => {
+    if (!dragging) return;
+    dragging = false; sp.classList.remove("dragging");
+    document.body.classList.remove("resizing");
+    if (SEQ) render();          // re-fit the viewer to its new height
+  });
+  sp.addEventListener("dblclick", () => {
+    box.style.flex = "0 0 70%";
+    if (SEQ) render();
+  });
+})();
+
+// Hover a primer in the sequence viewer and get the same tooltip as the table row.
+//
+// SeqViz has no hover callback, and matching on the event target does not work: the
+// primer row is one container holding every primer in that row, so its textContent is
+// all the names concatenated. Instead, after each render we find the elements whose own
+// text is exactly one of our primer names and hit-test their bounding boxes.
+// Hovering primers drawn in the sequence viewer.
+//
+// Two facts about SeqViz make the obvious approaches fail, and both are permanent
+// features of it rather than quirks of a version:
+//
+//  1. It virtualises (InfiniteScroll / visibleBlocks), so rows are unmounted and
+//     remounted while you scroll. Any cached element reference goes stale, and the new
+//     nodes arrive carrying their own <title> again. Hence "worked once, then only the
+//     name". So we watch for new nodes instead of caching a list.
+//  2. It lays an absolutely positioned overlay, #la-vz-event-router, across the whole
+//     viewer. That is why event.target is never the primer, and why
+//     document.elementFromPoint returns the overlay. elementsFromPoint (plural) returns
+//     everything under the cursor in z-order, so we can look past it.
+//
+// Net effect: no cached DOM, no reliance on class names beyond "la-vz-primer", and the
+// labels are read from the <title> SeqViz itself provides.
+let HIT_COUNT = 0;
+
+const REGION_HELP = {
+  "F search region": "Forward primers are searched inside this window. Its right edge sets " +
+    "the longest product; drag or type to change it.",
+  "R search region": "Reverse primers are searched inside this window, given in plus-strand " +
+    "coordinates. Its left edge sets the shortest product.",
+};
+
+function tagPrimerNodes(root) {
+  let n = 0;
+  const nodes = (root.querySelectorAll
+    ? root.querySelectorAll("[class*='la-vz-primer'], [class*='la-vz-annotation']") : []);
+  nodes.forEach(el => {
+    if (el.dataset && el.dataset.opLabel) { n++; return; }
+    const g = el.parentNode;
+    const t = (g && g.querySelector) ? g.querySelector("title") : null;
+    if (!t) return;
+    const label = (t.textContent || "").trim();
+    if (!label) return;
+    if (el.dataset) el.dataset.opLabel = label;
+    t.remove();                      // suppress SeqViz's own name-only tooltip
+    n++;
+  });
+  return n;
+}
+
+(function watchViewer() {
+  const box = $("viewer");
+  if (!box || !window.MutationObserver) return;
+  const obs = new MutationObserver(muts => {
+    let touched = false;
+    for (const m of muts) {
+      for (const node of m.addedNodes) {
+        if (node.nodeType === 1) { tagPrimerNodes(node); touched = true; }
+      }
+    }
+    if (touched) HIT_COUNT = box.querySelectorAll("[data-op-label]").length;
+  });
+  obs.observe(box, { childList: true, subtree: true });
+})();
+
+function pairIndexFor(label) {
+  // Preferred form: "F 819 #3" - the suffix removes any ambiguity between pairs that
+  // share a primer position.
+  const m = /^([FR])\s+(\d+)\s+#(\d+)/.exec(label);
+  if (m) {
+    const idx = +m[3] - 1;
+    if (PAIRS[idx]) return { idx, side: m[1] };
+  }
+  for (let i = 0; i < PAIRS.length; i++) {
+    const p = PAIRS[i];
+    if (label.indexOf("F " + p.f_start) !== -1) return { idx: i, side: "F" };
+    if (label.indexOf("R " + p.r_start) !== -1) return { idx: i, side: "R" };
+  }
+  return null;
+}
+
+(function () {
+  const box = $("viewer");
+  box.addEventListener("mousemove", ev => {
+    // elementsFromPoint sees through the event-router overlay
+    const stack = document.elementsFromPoint
+      ? document.elementsFromPoint(ev.clientX, ev.clientY) : [];
+    let label = null;
+    for (const el of stack) {
+      if (el === document.body || el === document.documentElement) break;
+      if (el.dataset && el.dataset.opLabel) { label = el.dataset.opLabel; break; }
+      // a node that mounted since the last sweep may not be tagged yet
+      const g = el.parentNode;
+      const t = (g && g.querySelector) ? g.querySelector("title") : null;
+      const cls = (el.getAttribute && el.getAttribute("class")) || "";
+      if (t && /la-vz-(primer|annotation)/.test(cls)) {
+        label = (t.textContent || "").trim();
+        if (el.dataset) el.dataset.opLabel = label;
+        t.remove();
+        break;
+      }
+    }
+    if (!label) { hideTip(); return; }
+    const help = REGION_HELP[label];
+    if (help) {
+      showTip(`<div style="font-weight:600;margin-bottom:3px">${label}</div>
+               <div style="color:#d1d5db">${help}</div>`, ev, "help:" + label);
+      return;
+    }
+    const m = PAIRS.length ? pairIndexFor(label) : null;
+    if (!m) { hideTip(); return; }
+    try {
+      showTip(`<div style="font-weight:600;margin-bottom:4px">Pair ${m.idx + 1}
+               — ${m.side === "F" ? "forward" : "reverse"} primer</div>`
+              + tipViewerHTML(PAIRS[m.idx], m.idx, m.side), ev,
+              "viz:" + m.idx + m.side + (SS_CACHE[m.idx] ? "+ss" : ""));
+    } catch (e) {
+      showTip(`<div style="color:#fca5a5">tooltip error: ${e.message}</div>`, ev, "err");
+    }
+  });
+  box.addEventListener("mouseleave", hideTip);
+})();
+
+let _rsz;
+window.addEventListener("resize", () => {
+  clearTimeout(_rsz);
+  _rsz = setTimeout(() => { if (SEQ) render(); }, 250);
+});
+
+(async () => {
+  drawAnnList();
+  updateAutoAnn();
+  if (!(window.seqviz && window.seqviz.Viewer)) {
+    viewerMissing("static/vendor/seqviz.min.js did not load (the server returned 404 for it).");
+  }
+  try {
+    INFO = await api("/api/info");
+    $("meta").textContent = `${INFO.script.split("/").pop()} · Tm: ${INFO.tm_function}`;
+    $("adapter").innerHTML = INFO.adapters.map(a => `<option value="${a.name}">${a.name}</option>`).join("");
+    $("adapter").onchange();
+    buildAdvanced();
+    try {
+      const bf = await api("/api/buffers");
+      BUFFERS = bf.buffers; TM_WIRED = bf.wired;
+      $("buffer").innerHTML = BUFFERS.map(b =>
+        `<option value="${b.id}">${b.name}${b.enzyme !== "(none)" ? ` — ${b.enzyme}` : ""}</option>`
+      ).join("");
+      const want = BUFFERS.find(b => /phusion\s*hf/i.test(b.name)) || BUFFERS[0];
+      if (want) $("buffer").value = want.id;
+      $("buffer").onchange = applyBuffer;
+      applyBuffer();
+      $("condstate").innerHTML = TM_WIRED
+        ? `<span style="color:var(--ok)">The loaded Tm function accepts these conditions.</span>`
+        : `<span style="color:var(--warn)">The loaded Tm function does not take
+           oligo_conc / mon / mg / dntp yet, so these values are recorded but have no
+           effect on Tm. Add those parameters to get_melting_temp and they will be used
+           automatically — no change needed here.</span>`;
+    } catch (e) { $("condstate").textContent = "buffer presets unavailable"; }
+    const D = INFO.defaults || {};
+    if (D.tm_threshold != null) $("tm").value = D.tm_threshold;
+    if (D.min_length != null) $("minlen").value = D.min_length;
+    if (D.max_length != null) $("maxlen").value = D.max_length;
+    if (D.end_in_GC != null) $("gcclamp").checked = !!D.end_in_GC;
+  } catch (e) {
+    $("meta").textContent = "backend unreachable";
+  }
+})();
+</script>
+</body>
+</html>
